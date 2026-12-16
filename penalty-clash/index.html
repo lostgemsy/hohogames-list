@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#1b6fd6">
+  <meta name="description" content="Penalty Clash - a fast 3D penalty shootout. Aim, pick your power, and dive to save!">
+  <title>Penalty Clash</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="LilitaOne.woff2" as="font" type="font/woff2" crossorigin="">
+  <style>
+    @font-face {
+      font-family: 'Lilita One';
+      src: url('LilitaOne.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+      font-display: block;
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+    }
+    @font-face {
+      font-family: 'Lilita One';
+      src: url('LilitaOne-ext.woff2') format('woff2');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+      unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+    }
+    html, body { margin: 0; height: 100%; overflow: hidden; background: #1b6fd6; }
+    #boot {
+      position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(ellipse at 50% 35%, #49b6ff 0%, #1b6fd6 55%, #0f3f8f 100%);
+      font-family: 'Lilita One', 'Arial Black', system-ui, sans-serif; color: #fff; z-index: 100;
+      transition: opacity .35s ease;
+    }
+    #boot .boot-title { font-size: min(13vw, 84px); letter-spacing: 1px; line-height: .9; text-align: center;
+      text-shadow: 0 5px 0 #0b2f6b, 0 10px 18px rgba(0,0,0,.35); -webkit-text-stroke: 3px #0b2f6b; paint-order: stroke fill; }
+    #boot .boot-title span { color: #ffd23f; }
+    #boot .boot-bar { margin-top: 28px; width: min(60vw, 320px); height: 16px; border-radius: 10px; background: rgba(0,0,0,.25);
+      box-shadow: inset 0 2px 4px rgba(0,0,0,.3); overflow: hidden; border: 3px solid #0b2f6b; }
+    #boot .boot-fill { height: 100%; width: 0%; background: linear-gradient(#8cff7a, #2fcf4f); transition: width .2s ease; }
+    #boot .boot-tip { margin-top: 14px; font-size: 16px; opacity: .85; }
+  </style>
+  <script async="" src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+  <link rel="stylesheet" href="game.css?v=1.1.0-mwwgdo14">
+<link rel="canonical" href="https://www.crazygames.com/game/penalty-clash-mdg"></head>
+<body>
+  <div id="boot">
+    <div class="boot-title">PENALTY<br><span>CLASH</span></div>
+    <div class="boot-bar"><div class="boot-fill" id="boot-fill"></div></div>
+    <div class="boot-tip" id="boot-tip">Warming up the stadium...</div>
+  </div>
+  <div id="app"></div>
+  <script type="module" src="game.js?v=1.1.0-mwwgdo14"></script>
+
+
+</body></html>
