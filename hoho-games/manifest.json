@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "HOHO GAMES",
+  "short_name": "HOHO GAMES",
+  "description": "Scans any tab for web game assets (Unity WebGL, Godot, Construct, GameMaker, Phaser and more) and bundles only the game files into one clean zip.",
+  "version": "1.2.0",
+  "homepage_url": "https://github.com/genizy/network-zipper",
+  "devtools_page": "devtools.html",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": [
+    "activeTab",
+    "storage",
+    "downloads"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "icons": {
+    "16": "icon/icon16.png",
+    "32": "icon/icon32.png",
+    "48": "icon/icon48.png",
+    "128": "icon/icon128.png"
+  }
+}

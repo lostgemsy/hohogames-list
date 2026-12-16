@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>HOHO GAMES - Panel</title>
+    <link rel="stylesheet" href="panel.css">
+</head>
+<body class="noir">
+    <div class="panel-container">
+
+        <header class="panel-header">
+            <div class="brand">
+                <div class="brand-mark">HG</div>
+                <div class="brand-text">
+                    <h1>HOHO GAMES <span id="version"></span></h1>
+                    <p>Scans the page for web game files and zips just the game &mdash; not the whole site.</p>
+                </div>
+            </div>
+            <button id="settingsBtn" class="icon-button" title="Scanner settings & configs">&#9881;</button>
+        </header>
+
+        <section class="mode-bar">
+            <label class="switch-row" title="When ON, only recognized game files (Unity, Godot, Construct, GameMaker, etc.) are listed and zipped. When OFF, every network request is shown like a full capture.">
+                <input type="checkbox" id="smartScan" checked>
+                <span class="switch"></span>
+                <span class="switch-label">Smart Game Scan</span>
+            </label>
+            <div class="stat-pills">
+                <span class="pill" title="Files matched as game assets">Detected: <b id="detectedCount">0</b></span>
+                <span class="pill" title="Total network requests seen since last clear">Seen: <b id="seenCount">0</b></span>
+            </div>
+        </section>
+
+        <section class="controls">
+            <button id="download" class="button primary" title="Zips the selected files into one download.">Download Zip</button>
+            <button id="refresh" class="button" title="Clears the current scan and reloads the page to scan fresh.">Rescan Page</button>
+            <button id="clear" class="button" title="Clears the current scan without reloading the page.">Clear</button>
+            <button id="selectAll" class="button ghost" title="Check every listed file.">Select All</button>
+            <button id="selectNone" class="button ghost" title="Uncheck every listed file.">Select None</button>
+            <button id="retryFailed" class="button ghost hidden" title="Retry only the files that failed or came back empty last time.">Retry Failed</button>
+        </section>
+
+        <section class="download-info">
+            <div id="downloadStatus" class="download-status">Waiting for game files&hellip;</div>
+            <div id="progressTrack" class="progress-track hidden"><div id="progressBar" class="progress-bar"></div></div>
+        </section>
+
+        <section class="file-list-container">
+            <div id="fileList" class="file-list"></div>
+            <div id="emptyState" class="empty-state">
+                No game files detected yet. Load or refresh a web game and HOHO GAMES will pick up its Unity / Godot / Construct / GameMaker / WASM files automatically.
+            </div>
+        </section>
+
+        <footer class="panel-footer">
+            <label class="switch-row small" title="Switch between black-on-white and white-on-black.">
+                <input type="checkbox" id="themeToggle">
+                <span class="switch"></span>
+                <span class="switch-label" id="themeLabel">Noir Theme</span>
+            </label>
+            <div class="footer-buttons">
+                <button id="website" class="button ghost small" title="HOHO GAMES &mdash; by fexds">HOHO GAMES Site</button>
+                <button id="github" class="button ghost small">GitHub</button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- File previewer -->
+    <div id="previewOverlay" class="settings-overlay hidden">
+        <div class="settings-panel preview-panel">
+            <div class="settings-header">
+                <h2 id="previewTitle">Preview</h2>
+                <button id="closePreview" class="icon-button" title="Close">&times;</button>
+            </div>
+            <div class="settings-body preview-body" id="previewBody">
+                <div class="preview-loading">Loading preview&hellip;</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings overlay -->
+    <div id="settingsOverlay" class="settings-overlay hidden">
+        <div class="settings-panel">
+            <div class="settings-header">
+                <h2>Scanner Configuration</h2>
+                <button id="closeSettings" class="icon-button" title="Close">&times;</button>
+            </div>
+
+            <div class="settings-body">
+
+                <div class="settings-group">
+                    <h3>Engines to detect</h3>
+                    <label class="checkbox-row"><input type="checkbox" id="eng-unity"><span>Unity WebGL (.data, .wasm, .framework.js, .loader.js, /Build/, /StreamingAssets/)</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="eng-godot"><span>Godot (.pck, godot.wasm)</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="eng-construct"><span>Construct 2/3 (c2runtime.js, c3runtime.js, .c3p)</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="eng-gamemaker"><span>GameMaker HTML5 (.yyz, html5game/)</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="eng-defold"><span>Defold (defold.wasm, .dmanifest)</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="eng-phaser"><span>Phaser / PixiJS / generic HTML5 assets</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="eng-cocos"><span>Cocos2d-x / Cocos Creator</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="eng-playcanvas"><span>PlayCanvas</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="eng-rpgmaker"><span>RPG Maker MV/MZ</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="eng-renpy"><span>Ren'Py web</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="eng-scratch"><span>Scratch (.sb3)</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="eng-flash"><span>Flash / Ruffle (.swf)</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="eng-twine"><span>Twine (Harlowe / SugarCube story games)</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="eng-generic"><span>Generic catch-all (any .wasm, large application/octet-stream)</span></label>
+                </div>
+
+                <div class="settings-group">
+                    <h3>SDK organizer</h3>
+                    <p class="hint">Platform SDKs (ads, leaderboards, saves) get bundled inside <code>Game/sdk/&lt;platform&gt;/</code> alongside the game instead of being scattered or dropped.</p>
+                    <label class="checkbox-row"><input type="checkbox" id="sdk-yandex"><span>Yandex Games SDK</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="sdk-crazygames"><span>CrazyGames SDK</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="sdk-poki"><span>Poki SDK</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="sdk-gamedistribution"><span>GameDistribution SDK</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="sdk-gamemonetize"><span>GameMonetize SDK</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="sdk-y8"><span>Y8 SDK</span></label>
+                    <textarea id="customSdkPatterns" rows="2" placeholder="Custom SDK match, one per line, e.g. mysdk.cdn.com"></textarea>
+                </div>
+
+                <div class="settings-group">
+                    <h3>Custom match patterns</h3>
+                    <p class="hint">One per line. Use a plain extension (<code>.bundle</code>), a text fragment (<code>mygame</code>), or a full <code>/regex/i</code>.</p>
+                    <textarea id="customPatterns" rows="3" placeholder=".bundle&#10;/\/mygame\//i"></textarea>
+                </div>
+
+                <div class="settings-group">
+                    <h3>Ignored domains</h3>
+                    <p class="hint">Requests to these hosts are never treated as game files or core files (ads, analytics, trackers). One per line.</p>
+                    <textarea id="ignoreDomains" rows="4"></textarea>
+                </div>
+
+                <div class="settings-group">
+                    <h3>Capture behavior</h3>
+                    <label class="checkbox-row"><input type="checkbox" id="onlyGet"><span>Only scan GET requests</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="onlySuccess"><span>Only include successful responses (2xx/3xx)</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="autoClearOnNavigate"><span>Auto-clear scan when the page navigates/reloads (stops old sites mixing into the zip)</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="includeCore"><span>Auto-include same-origin support files (main HTML page + referenced JS/CSS) needed to run the game</span></label>
+                </div>
+
+                <div class="settings-group">
+                    <h3>Output structure</h3>
+                    <label class="radio-row"><input type="radio" name="folderMode" id="folder-smart" value="smart"><span>Playable game folder <em>(recommended &mdash; everything lands in <code>Game/</code> with <code>index.html</code> at the root and real folders like <code>StreamingAssets/</code>, <code>Build/</code> kept intact so links between files still work; SDKs go in <code>Game/sdk/</code>)</em></span></label>
+                    <label class="radio-row"><input type="radio" name="folderMode" id="folder-flat" value="flat"><span>Flat <em>(every file in one folder, no sub-folders &mdash; fastest to browse, but the game usually won't run from it)</em></span></label>
+                    <label class="radio-row"><input type="radio" name="folderMode" id="folder-full" value="full"><span>Mirror original site <em>(hostname + full path for every file, like a raw site copy)</em></span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="addHtmlExt"><span>Add .html to extension-less files (off by default &mdash; some game engine files are extension-less on purpose)</span></label>
+                    <label class="checkbox-row"><input type="checkbox" id="beautify"><span>Beautify HTML/CSS/JS text files</span></label>
+                </div>
+
+                <div class="settings-group">
+                    <h3>Limits</h3>
+                    <label class="field-row">
+                        <span>Minimum file size to include</span>
+                        <input type="number" id="minSizeKB" min="0" step="1"> KB
+                    </label>
+                    <label class="field-row">
+                        <span>Max files per scan (0 = unlimited)</span>
+                        <input type="number" id="maxFiles" min="0" step="1">
+                    </label>
+                </div>
+
+                <div class="settings-group">
+                    <h3>Reliability</h3>
+                    <p class="hint">A file that comes back empty (0 bytes) or fails is never written to the zip &mdash; it's listed as failed instead so nothing silently breaks.</p>
+                    <label class="field-row">
+                        <span>Retry attempts per file</span>
+                        <input type="number" id="retryAttempts" min="0" max="5" step="1">
+                    </label>
+                    <label class="field-row">
+                        <span>Parallel downloads</span>
+                        <input type="number" id="concurrency" min="1" max="24" step="1">
+                    </label>
+                </div>
+
+                <div class="settings-group">
+                    <h3>Multiple games</h3>
+                    <label class="checkbox-row"><input type="checkbox" id="multiGameDetect"><span>Auto-detect more than one game on the page (e.g. an aggregator/arcade site) and split them into <code>Game 1/</code>, <code>Game 2/</code>&hellip; instead of merging everything into one folder</span></label>
+                </div>
+
+                <div class="settings-group">
+                    <h3>Zip compression</h3>
+                    <label class="radio-row"><input type="radio" name="zipCompression" id="zip-auto" value="auto"><span>Auto <em>(recommended &mdash; store already-compressed game assets like .wasm/.data/images as-is, deflate text files; faster and avoids wasting time re-compressing data that can't shrink)</em></span></label>
+                    <label class="radio-row"><input type="radio" name="zipCompression" id="zip-deflate" value="deflate"><span>Always compress (smaller zip, slower)</span></label>
+                    <label class="radio-row"><input type="radio" name="zipCompression" id="zip-store" value="store"><span>Never compress (fastest, larger zip)</span></label>
+                </div>
+
+            </div>
+
+            <div class="settings-footer">
+                <button id="resetSettings" class="button ghost">Reset to Defaults</button>
+                <button id="saveSettings" class="button primary">Save &amp; Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="lib/jszip.js"></script>
+    <script src="lib/beautify.js"></script>
+    <script src="lib/beautify-css.js"></script>
+    <script src="lib/beautify-html.js"></script>
+    <script src="panel.js"></script>
+</body>
+</html>
