@@ -1,13 +1,12 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signInAnonymously } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import {
   getDatabase,
   onDisconnect,
   onValue,
   ref,
   remove,
-  runTransaction,
-  set
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const firebaseConfig = {
@@ -25,6 +24,7 @@ const app = initializeApp(firebaseConfig, "penalty-clash-online");
 const auth = getAuth(app);
 const db = getDatabase(app);
 const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
 let user = null;
 let roomCode = "";
 let roomRef = null;
@@ -60,6 +60,8 @@ const statusEl = overlay.querySelector(".online-status");
 const controlsEl = overlay.querySelector(".online-controls");
 const lobbyEl = overlay.querySelector(".online-lobby");
 const codeInput = overlay.querySelector(".online-code-input");
+const createBtn = overlay.querySelector(".online-create");
+const joinBtn = overlay.querySelector(".online-join");
 
 function setStatus(message, isError = false) {
   statusEl.textContent = message;
@@ -75,8 +77,8 @@ function makeCode() {
 function openDialog() {
   overlay.classList.remove("hidden");
   setStatus(user ? "Ready to create or join a party." : "Connecting to Firebase…");
-  overlay.querySelector(".online-create").disabled = !user;
-  overlay.querySelector(".online-join").disabled = !user;
+  createBtn.disabled = !user;
+  joinBtn.disabled = !user;
 }
 
 function closeDialog() {
@@ -96,6 +98,7 @@ function renderRoom(room) {
     lobbyEl.classList.add("hidden");
     controlsEl.classList.remove("hidden");
     setStatus("This party is no longer available.", true);
+    window.dispatchEvent(new CustomEvent("penalty:party-updated", { detail: { room: null, roomCode: "", isHost: false } }));
     return;
   }
 
@@ -108,6 +111,7 @@ function renderRoom(room) {
     ? `Opponent connected: ${otherName || "Player"}`
     : "Waiting for another player to join…";
   setStatus(isHost ? "Party created." : "Joined party.");
+  window.dispatchEvent(new CustomEvent("penalty:party-updated", { detail: { room, roomCode, isHost } }));
 }
 
 function watchRoom(code) {
@@ -138,15 +142,17 @@ async function createParty() {
     roomRef = newRoomRef;
     await onDisconnect(roomRef).remove();
     watchRoom(code);
+    return code;
   } catch (error) {
     setStatus(error.message || "Party creation failed. Check your Realtime Database rules.", true);
   }
 }
 
-async function joinParty() {
+async function joinParty(customCode) {
   if (!user) return setStatus("Still connecting to Firebase. Try again in a moment.", true);
-  const code = codeInput.value.trim().toUpperCase();
+  const code = (typeof customCode === "string" ? customCode : codeInput.value).trim().toUpperCase();
   if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) return setStatus("Enter a valid 6-character room code.", true);
+  codeInput.value = code;
   setStatus("Joining party…");
   const targetRef = ref(db, `parties/${code}`);
   try {
@@ -161,6 +167,7 @@ async function joinParty() {
     await onDisconnect(ref(db, `parties/${code}/guestUid`)).remove();
     await onDisconnect(ref(db, `parties/${code}/guestName`)).remove();
     watchRoom(code);
+    return code;
   } catch (error) {
     setStatus(error.message || "Joining failed. Check your Realtime Database rules.", true);
   }
@@ -201,37 +208,61 @@ async function copyCode() {
 }
 
 overlay.querySelector(".online-close").addEventListener("click", closeDialog);
-overlay.querySelector(".online-create").addEventListener("click", createParty);
-overlay.querySelector(".online-join").addEventListener("click", joinParty);
+createBtn.addEventListener("click", () => createParty());
+joinBtn.addEventListener("click", () => joinParty());
 overlay.querySelector(".online-copy").addEventListener("click", copyCode);
 overlay.querySelector(".online-leave").addEventListener("click", leaveParty);
-codeInput.addEventListener("input", () => { codeInput.value = codeInput.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, ""); });
-overlay.addEventListener("click", event => { if (event.target === overlay) closeDialog(); });
+codeInput.addEventListener("input", () => {
+  codeInput.value = codeInput.value.toUpperCase().replace(/[^A-HJ-NP-Z2-9]/g, "");
+});
+overlay.addEventListener("click", event => {
+  if (event.target === overlay) closeDialog();
+});
 
 function addMenuButtons() {
   const menuButtons = document.querySelector(".menu .menu-buttons");
   if (!menuButtons || menuButtons.querySelector(".online-actions")) return;
   const row = document.createElement("div");
   row.className = "menu-row online-actions";
-  row.innerHTML = `<button class="btn btn-purple" type="button">CREATE PARTY</button><button class="btn btn-blue" type="button">JOIN PARTY</button>`;
+  row.innerHTML = `
+    <button class="btn btn-purple" type="button">CREATE PARTY</button>
+    <button class="btn btn-blue" type="button">JOIN PARTY</button>
+  `;
   const [createButton, joinButton] = row.querySelectorAll("button");
-  createButton.addEventListener("click", () => { openDialog(); if (user) createParty(); });
-  joinButton.addEventListener("click", () => { openDialog(); codeInput.focus(); });
-  menuButtons.insertBefore(row, menuButtons.querySelector(".menu-row"));
+  createButton.addEventListener("click", () => {
+    openDialog();
+    if (user) createParty();
+  });
+  joinButton.addEventListener("click", () => {
+    openDialog();
+    setTimeout(() => codeInput.focus(), 0);
+  });
+  menuButtons.prepend(row);
 }
 
 new MutationObserver(addMenuButtons).observe(document.body, { childList: true, subtree: true });
 addMenuButtons();
 
-auth.onAuthStateChanged(auth, currentUser => {
+window.PenaltyOnline = {
+  openDialog,
+  closeDialog,
+  createParty,
+  joinParty,
+  leaveParty,
+  getState: () => ({ user, roomCode, isHost, db, auth })
+};
+
+onAuthStateChanged(auth, currentUser => {
   user = currentUser;
   if (user) {
-    if (overlay.classList.contains("hidden")) return;
-    setStatus("Ready to create or join a party.");
-    overlay.querySelector(".online-create").disabled = false;
-    overlay.querySelector(".online-join").disabled = false;
+    createBtn.disabled = false;
+    joinBtn.disabled = false;
+    if (!overlay.classList.contains("hidden") && !roomCode) {
+      setStatus("Ready to create or join a party.");
+    }
   }
 });
+
 signInAnonymously(auth).catch(error => {
   setStatus(error.message || "Firebase sign-in failed. Check Anonymous Authentication settings.", true);
 });
